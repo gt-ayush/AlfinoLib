@@ -10,7 +10,7 @@ import me.alfie.alfinolib.networking.codec.StreamCodecBuilder;
 import me.alfie.alfinolib.util.ResourceId;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.world.entity.player.Player;
 
 public record SyncClientDatapackPacket(DataMap dataMap) implements NetworkPacket<SyncClientDatapackPacket> {
 
@@ -24,12 +24,12 @@ public record SyncClientDatapackPacket(DataMap dataMap) implements NetworkPacket
                     .build(SyncClientDatapackPacket::new);
 
     @Override
-    public void exec(IPayloadContext context) {
+    public void exec(Player player) {
         ClientDatapackManager.setDataMap(dataMap());
         Datapacks.LOGGER.info("Received sync packet on client, updated ClientDatapackManager.");
     }
 
-    public static void register(NetworkRegisterEvent event) {
-        event.register(Networking.Side.CLIENT, SyncClientDatapackPacket.TYPE, SyncClientDatapackPacket.STREAM_CODEC);
+    public static void register() {
+        NetworkRegisterEvent.register(Networking.Side.CLIENT, SyncClientDatapackPacket.TYPE, SyncClientDatapackPacket.STREAM_CODEC);
     }
 }

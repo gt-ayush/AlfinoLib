@@ -4,14 +4,12 @@ import com.google.gson.JsonElement;
 import me.alfie.alfinolib.AlfinoLib;
 import me.alfie.alfinolib.datapacks.DatapackDefinition;
 import me.alfie.alfinolib.datapacks.DatapackKey;
-import me.alfie.alfinolib.datapacks.server.ServerDatapackRegistry;
 import me.alfie.alfinolib.datapacks.ModDatapack;
 import me.alfie.alfinolib.util.ResourceId;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Map;
@@ -23,8 +21,8 @@ public class TestDatapack extends ModDatapack<TestData, TestData> {
 
     private TestData data;
 
-    public TestDatapack(RegistryAccess registryAccess) {
-        super(TestData.CODEC, DEFINITION, registryAccess);
+    public TestDatapack(HolderLookup.Provider registryLookup) {
+        super(TestData.CODEC, DEFINITION, registryLookup);
     }
 
     @Override
@@ -36,9 +34,5 @@ public class TestDatapack extends ModDatapack<TestData, TestData> {
     protected void apply(@NotNull Map<Identifier, TestData> map, @NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profilerFiller) {
         ResourceId key = new ResourceId(AlfinoLib.MODID, "test_datapack");
         data = parseOrDefault(map.get(key.mc()), new TestData("This string is the default if no data has loaded - datapack is not loaded for %s"));
-    }
-
-    public static void register(AddServerReloadListenersEvent event) {
-        ServerDatapackRegistry.register(event, () -> new TestDatapack(event.getRegistryAccess()));
     }
 }

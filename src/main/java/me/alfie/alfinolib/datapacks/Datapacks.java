@@ -1,36 +1,23 @@
 package me.alfie.alfinolib.datapacks;
 
 import com.mojang.logging.LogUtils;
-import me.alfie.alfinolib.datapacks.client.ClientDatapackManager;
 import me.alfie.alfinolib.datapacks.server.ServerDatapackManager;
-import me.alfie.alfinolib.networking.NetworkRegisterEvent;
-import me.alfie.alfinolib.networking.Networking;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.neoforge.common.NeoForge;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import org.slf4j.Logger;
 
 public final class Datapacks {
 
     public static final Logger LOGGER = LogUtils.getLogger();
 
-    //Setup
-
-    /**
-     * Fired when the mod loads - internal use only.
-     * @param modEventBus
-     */
-    public static void init(IEventBus modEventBus) {
-        NeoForge.EVENT_BUS.addListener(ServerDatapackManager::onServerStart);
-        NeoForge.EVENT_BUS.addListener(ServerDatapackManager::onServerFinished);
-        NeoForge.EVENT_BUS.addListener(ServerDatapackManager::onServerReload);
-        NeoForge.EVENT_BUS.addListener(ServerDatapackManager::onServerStop);
-
-        if (FMLEnvironment.getDist().isClient()) {
-            NeoForge.EVENT_BUS.addListener(ClientDatapackManager::onServerLeave);
-        }
-
-        modEventBus.addListener(SyncClientDatapackPacket::register);
+    public static void init() {
+        ServerLifecycleEvents.SERVER_STARTING.register(ServerDatapackManager::onServerStart);
+        ServerLifecycleEvents.SERVER_STARTED.register(ServerDatapackManager::onServerFinished);
+        ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) -> {
+            if (success) {
+                ServerDatapackManager.onServerReload(server);
+            }
+        });
+        ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register(ServerDatapackManager::onPlayerSync);
+        ServerLifecycleEvents.SERVER_STOPPED.register(ServerDatapackManager::onServerStop);
     }
-
 }

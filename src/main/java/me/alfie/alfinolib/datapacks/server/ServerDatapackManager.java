@@ -1,26 +1,18 @@
 package me.alfie.alfinolib.datapacks.server;
 
-import me.alfie.alfinolib.AlfinoLib;
 import me.alfie.alfinolib.datapacks.*;
 import me.alfie.alfinolib.networking.Networking;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 import java.util.HashMap;
 import java.util.Map;
 
-@Mod(value = AlfinoLib.MODID, dist = Dist.DEDICATED_SERVER)
 public final class ServerDatapackManager {
 
     private static ServerDatapackManager INSTANCE;
     private static MinecraftServer SERVER;
+    private static boolean serverStarted;
 
     private DataMap dataMap;
 
@@ -47,34 +39,42 @@ public final class ServerDatapackManager {
     }
 
     /**Initialise the ServerDatapackManager*/
-    public static void onServerStart(ServerAboutToStartEvent event) {
-        SERVER = event.getServer();
+    public static void onServerStart(MinecraftServer server) {
+        SERVER = server;
         INSTANCE = new ServerDatapackManager();
+        serverStarted = false;
         Datapacks.LOGGER.debug("ServerDatapackManager initialised.");
     }
 
     /**Pull data after server loads*/
-    public static void onServerFinished(ServerStartedEvent event) {
+    public static void onServerFinished(MinecraftServer server) {
         Datapacks.LOGGER.debug("Server finished loading, attempting to pull datapacks...");
         pullData();
+        serverStarted = true;
     }
 
-    public static void onServerReload(OnDatapackSyncEvent event) {
-        if(event.getPlayer() == null) {
-            Datapacks.LOGGER.debug("Reloading datapacks, attempting to pull datapacks...");
-            pullData();
+    public static void onServerReload(MinecraftServer server) {
+        if (!serverStarted) {
+            return;
+        }
 
-            for (ServerPlayer player : event.getPlayerList().getPlayers()) {
-                sendSyncPacket(player);
-            }
-        } else {
-            sendSyncPacket(event.getPlayer());
+        Datapacks.LOGGER.debug("Reloading datapacks, attempting to pull datapacks...");
+        pullData();
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            sendSyncPacket(player);
         }
     }
 
-    public static void onServerStop(ServerStoppedEvent event) {
+    public static void onPlayerSync(ServerPlayer player, boolean joined) {
+        if (joined && INSTANCE != null && INSTANCE.dataMap != null) {
+            sendSyncPacket(player);
+        }
+    }
+
+    public static void onServerStop(MinecraftServer server) {
         SERVER = null;
         INSTANCE = null;
+        serverStarted = false;
         Datapacks.LOGGER.debug("ServerDatapackManager uninitialised, datapacks unloaded.");
     }
 
@@ -91,7 +91,7 @@ public final class ServerDatapackManager {
         }
 
         getInstance().dataMap = new DataMap(result);
-        NeoForge.EVENT_BUS.post(new ServerDatapackUpdatedEvent(getInstance().getServer()));
+        ServerDatapackUpdatedEvent.fire(getInstance().getServer());
     }
 
     private static void sendSyncPacket(ServerPlayer player) {

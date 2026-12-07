@@ -6,7 +6,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 /**
- * Internal StreamCodec interface based on StreamCodec from NeoForge 1.21.1
+ * Internal StreamCodec interface based on Minecraft's StreamCodec API.
  */
 public interface StreamCodec<B extends ByteBuf, V> {
 

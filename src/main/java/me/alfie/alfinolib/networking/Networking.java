@@ -1,30 +1,21 @@
 package me.alfie.alfinolib.networking;
 
-import com.mojang.logging.LogUtils;
-import io.netty.buffer.ByteBuf;
-import me.alfie.alfinolib.AlfinoLib;
 import me.alfie.alfinolib.networking.codec.StreamCodec;
-import net.minecraft.network.FriendlyByteBuf;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModLoader;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
-import org.slf4j.Logger;
 
-import java.util.function.Supplier;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * Main networking class
+ * Main networking class.
  */
 public final class Networking {
 
-    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final List<Runnable> CLIENT_RECEIVER_REGISTRATIONS = new ArrayList<>();
 
     public enum Side {
         CLIENT,
@@ -32,42 +23,36 @@ public final class Networking {
     }
 
     public static <P extends NetworkPacket<P>> void sendToServer(P packet) {
-        ClientPacketDistributor.sendToServer(packet);
+        ClientNetworking.sendToServer(packet);
     }
 
-    public static <P extends NetworkPacket<P>> void sendToClient(ServerPlayer serverPlayer, P packet) {
-        PacketDistributor.sendToPlayer(serverPlayer, packet);
+    public static <P extends NetworkPacket<P>> void sendToClient(ServerPlayer player, P packet) {
+        ServerPlayNetworking.send(player, packet);
     }
 
-    //Packet StreamCodec must use RegistryFriendlyByteBuf
-    static <P extends NetworkPacket<P>> void registerPacket(Side playToSide,
-                                                            CustomPacketPayload.Type<P> type,
-                                                            StreamCodec<RegistryFriendlyByteBuf, P> codec,
-                                                            PayloadRegistrar registrar) {
-        switch (playToSide) {
-            case CLIENT -> registrar.playToClient(
-                    type, codec.toMinecraftStreamCodec(),
-                    NetworkPacket::exec);
-
-            case SERVER -> registrar.playToServer(
-                    type, codec.toMinecraftStreamCodec(),
-                    NetworkPacket::exec);
+    static <P extends NetworkPacket<P>> void registerPacket(
+            Side receivingSide,
+            CustomPacketPayload.Type<P> type,
+            StreamCodec<RegistryFriendlyByteBuf, P> codec
+    ) {
+        switch (receivingSide) {
+            case CLIENT -> {
+                PayloadTypeRegistry.clientboundPlay().register(type, codec.toMinecraftStreamCodec());
+                CLIENT_RECEIVER_REGISTRATIONS.add(() -> ClientNetworking.registerPacket(type));
+            }
+            case SERVER -> {
+                PayloadTypeRegistry.serverboundPlay().register(type, codec.toMinecraftStreamCodec());
+                ServerPlayNetworking.registerGlobalReceiver(type, (packet, context) ->
+                        context.server().execute(() -> packet.exec(context.player()))
+                );
+            }
         }
-
-        Networking.LOGGER.info("Registered packet for {} on {}", type.id(), playToSide.name());
     }
 
-    //Setup
-    /**
-     * Fired when the mod loads - internal use only.
-     * @param modEventBus
-     */
-    public static void init(IEventBus modEventBus) {
-        modEventBus.addListener(Networking::postNetworkRegisterEvent);
-    }
-
-    private static void postNetworkRegisterEvent(RegisterPayloadHandlersEvent event) {
-        Networking.LOGGER.debug("Listening for packet registrations...");
-        ModLoader.postEvent(new NetworkRegisterEvent(Networking::registerPacket, event.registrar("1")));
+    public static void initClient() {
+        for (Runnable registration : CLIENT_RECEIVER_REGISTRATIONS) {
+            registration.run();
+        }
+        CLIENT_RECEIVER_REGISTRATIONS.clear();
     }
 }

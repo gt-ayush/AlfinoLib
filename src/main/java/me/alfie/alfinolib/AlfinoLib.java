@@ -1,29 +1,29 @@
 package me.alfie.alfinolib;
 
-import com.mojang.logging.LogUtils;
 import me.alfie.alfinolib.commands.Commands;
 import me.alfie.alfinolib.datapacks.DatapackRegistry;
 import me.alfie.alfinolib.datapacks.Datapacks;
+import me.alfie.alfinolib.debug.RequestClientTestPacket;
+import me.alfie.alfinolib.datapacks.SyncClientDatapackPacket;
 import me.alfie.alfinolib.debug.command.CheckDatapackSyncCommand;
 import me.alfie.alfinolib.debug.datapack.TestDatapack;
-import me.alfie.alfinolib.networking.Networking;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
+import net.fabricmc.api.ModInitializer;
 import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-@Mod(AlfinoLib.MODID)
-public class AlfinoLib {
+public class AlfinoLib implements ModInitializer {
 
     public static final String MODID = "alfinolib";
-    public static final Logger LOGGER = LogUtils.getLogger();
+    public static final Logger LOGGER = LoggerFactory.getLogger(MODID);
 
-    public AlfinoLib(IEventBus modEventBus, ModContainer modContainer) {
-        Networking.init(modEventBus);
-        Datapacks.init(modEventBus);
-        Commands.init(modEventBus);
+    @Override
+    public void onInitialize() {
+        Datapacks.init();
+        Commands.init();
 
         Commands.register(new CheckDatapackSyncCommand());
+        SyncClientDatapackPacket.register();
+        RequestClientTestPacket.register();
 
         DatapackRegistry.register(TestDatapack.DEFINITION, TestDatapack::new);
     }

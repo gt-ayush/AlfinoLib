@@ -1,15 +1,8 @@
 package me.alfie.alfinolib.datapacks;
 
-import com.google.gson.Gson;
-import com.google.gson.JsonElement;
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.JsonOps;
-import me.alfie.alfinolib.datapacks.server.ServerDatapackRegistry;
-import me.alfie.alfinolib.debug.datapack.TestDatapack;
 import me.alfie.alfinolib.networking.codec.StreamCodec;
-import net.minecraft.core.RegistryAccess;
-import org.jetbrains.annotations.Nullable;
-import me.alfie.alfinolib.networking.codec.StreamCodec;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
@@ -17,6 +10,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 
@@ -29,14 +23,10 @@ import java.util.Map;
 public abstract class ModDatapack<A, B> extends SimpleJsonResourceReloadListener<A> {
 
     private final DatapackDefinition<B> definition;
-    private final Codec<A> codec;
-    private final RegistryAccess registryAccess;
 
-    public ModDatapack(Codec<A> codec, DatapackDefinition<B> definition, RegistryAccess registryAccess) {
+    public ModDatapack(Codec<A> codec, DatapackDefinition<B> definition, HolderLookup.Provider registryLookup) {
         super(codec, FileToIdConverter.json(definition.key().directory()));
         this.definition = definition;
-        this.codec = codec;
-        this.registryAccess = registryAccess;
     }
 
     public StreamCodec<RegistryFriendlyByteBuf, B> streamCodec() {

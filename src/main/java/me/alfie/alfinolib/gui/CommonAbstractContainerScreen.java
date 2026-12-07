@@ -29,6 +29,14 @@ public abstract class CommonAbstractContainerScreen<T extends AbstractContainerM
         super(menu, inventory, title, imageWidth, imageHeight);
     }
 
+    public int getGuiLeft() {
+        return leftPos;
+    }
+
+    public int getGuiTop() {
+        return topPos;
+    }
+
     //Common render calls
 
     /*
@@ -147,7 +155,7 @@ public abstract class CommonAbstractContainerScreen<T extends AbstractContainerM
     }
 
     /**
-     * Note: NeoForge 26.1 does not use modifiers - modifiers is ignored in this version.
+     * The current Minecraft character input event does not include modifiers.
      * @param codePoint Character typed
      * @param modifiers Modifiers i.e shift
      * @return true if press captured

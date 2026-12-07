@@ -1,12 +1,9 @@
 package me.alfie.alfinolib.datapacks;
 
 import me.alfie.alfinolib.datapacks.server.ServerDatapackRegistry;
-import me.alfie.alfinolib.debug.datapack.TestDatapack;
-import net.minecraft.core.RegistryAccess;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
+import net.fabricmc.fabric.api.resource.v1.DataResourceLoader;
+import net.minecraft.core.HolderLookup;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
@@ -20,7 +17,7 @@ public class DatapackRegistry {
 
     private static final Map<DatapackKey<?>, DatapackDefinition<?>> DEFINITIONS = new HashMap<>();
 
-    public static <A, B, D extends ModDatapack<A, B>> void register(DatapackDefinition<B> definition, Function<RegistryAccess, D> factory) {
+    public static <A, B, D extends ModDatapack<A, B>> void register(DatapackDefinition<B> definition, Function<HolderLookup.Provider, D> factory) {
         DatapackDefinition<?> existing = DEFINITIONS.put(definition.key(), definition);
 
         if(existing != null) {
@@ -29,12 +26,12 @@ public class DatapackRegistry {
             );
         }
 
-        NeoForge.EVENT_BUS.addListener((AddServerReloadListenersEvent event) -> {
-            ServerDatapackRegistry.register(
-                    event,
-                    () -> factory.apply(event.getRegistryAccess())
-            );
-        });
+        DataResourceLoader.get().registerReloadListener(
+                definition.key().id().mc(),
+                registryLookup -> ServerDatapackRegistry.register(
+                        () -> factory.apply(registryLookup)
+                )
+        );
     }
 
     public static void clear() {
