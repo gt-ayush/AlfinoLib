@@ -40,8 +40,7 @@ public abstract class CommonAbstractContainerScreen<T extends AbstractContainerM
     //Common render calls
 
     /*
-    < 26.1 = renderBg
-    > 26.1 = extractBackground
+    Before 26.1, the mapped method was renderBg; 26.1+ uses extractBackground.
      */
     @Override
     public final void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
@@ -56,8 +55,7 @@ public abstract class CommonAbstractContainerScreen<T extends AbstractContainerM
     }
 
     /*
-    < 26.1 = render
-    > 26.1 = extractRenderState
+    Before 26.1, the mapped method was render; 26.1+ uses extractRenderState.
      */
     @Override
     public final void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
@@ -72,8 +70,7 @@ public abstract class CommonAbstractContainerScreen<T extends AbstractContainerM
     }
 
     /*
-    < 26.1 = renderLabels
-    > 26.1 = extractLabels
+    Before 26.1, the mapped method was renderLabels; 26.1+ uses extractLabels.
      */
     @Override
     protected final void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -89,7 +86,7 @@ public abstract class CommonAbstractContainerScreen<T extends AbstractContainerM
 
     /*
     Mouse events:
-    Abstracted to fit < 26.1 - Redirects events to ScreenEventListener methods.
+    Redirects mouse events to ScreenEventListener methods.
     Users can override the ScreenEventListener methods i.e onMouseClick().
     Users can also implement ScreenEventListener into other GUI helper classes for common mouse event handling.
      */
@@ -141,7 +138,7 @@ public abstract class CommonAbstractContainerScreen<T extends AbstractContainerM
 
     @Override
     public final boolean keyPressed(KeyEvent event) {
-        return onKeyPress(event.key(), event.scancode(), event.modifiers());
+        return onKeyPress(event.key(), event.keycode(), event.modifiers());
     }
 
     @Override
